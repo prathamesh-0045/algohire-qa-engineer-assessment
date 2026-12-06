@@ -1,0 +1,456 @@
+{
+  "info": {
+    "_postman_id": "b9f1e065-2097-47a7-8543-5f1b23b9cc82",
+    "name": "Algohire_QA_Engineer_API_Testing",
+    "description": "15-request Restful Booker API test collection for the Algohire QA Engineer assessment. Uses collection variables bookingId and token. Run requests in order; API_014 deletes the booking created by API_003. All booking data is fictional.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "API_001_Health_Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "https://restful-booker.herokuapp.com/ping",
+        "description": "Checks that the Restful Booker API is available. Expected: 201 Created."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Health endpoint returns 201\", function () { pm.response.to.have.status(201); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_002_Get_All_Booking_IDs",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "https://restful-booker.herokuapp.com/booking",
+        "description": "Retrieves the list of booking IDs."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Response is an array of booking IDs\", function () { const data=pm.response.json(); pm.expect(data).to.be.an(\"array\"); if(data.length) pm.expect(data[0]).to.have.property(\"bookingid\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_003_Create_Booking",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "https://restful-booker.herokuapp.com/booking",
+        "description": "Creates a fictional QA booking and saves its ID to the collection variable bookingId.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"QA\",\n  \"lastname\": \"AssessmentGuest\",\n  \"totalprice\": 250,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"2026-12-10\",\n    \"checkout\": \"2026-12-12\"\n  },\n  \"additionalneeds\": \"Breakfast\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Booking is created\", function () { pm.response.to.have.status(200); });",
+              "const data=pm.response.json();",
+              "pm.test(\"Response contains booking ID and booking\", function () { pm.expect(data).to.have.property(\"bookingid\"); pm.expect(data).to.have.property(\"booking\"); });",
+              "if(data.bookingid) pm.collectionVariables.set(\"bookingId\", String(data.bookingid));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_004_Get_Created_Booking_By_ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "https://restful-booker.herokuapp.com/booking/{{bookingId}}",
+        "description": "Retrieves the booking created by API_003. Run after API_003."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Created booking can be retrieved\", function () { pm.response.to.have.status(200); });",
+              "const data=pm.response.json();",
+              "pm.test(\"Booking fields are present\", function () { pm.expect(data).to.have.property(\"firstname\"); pm.expect(data).to.have.property(\"lastname\"); pm.expect(data).to.have.property(\"bookingdates\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_005_Search_Booking_By_Name",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "https://restful-booker.herokuapp.com/booking?firstname=QA&lastname=AssessmentGuest",
+        "description": "Searches booking IDs by first and last name. GET request has no body."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Search returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Search response is an array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_006_Generate_Valid_Auth_Token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "https://restful-booker.herokuapp.com/auth",
+        "description": "Generates an auth token and stores it as the collection variable token.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"password123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Authentication returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const data=pm.response.json();",
+              "pm.test(\"A non-empty token is returned\", function () { pm.expect(data).to.have.property(\"token\"); pm.expect(data.token).to.be.a(\"string\").and.not.empty; });",
+              "if(data.token) pm.collectionVariables.set(\"token\", data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_007_Update_Booking_PUT",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "https://restful-booker.herokuapp.com/booking/{{bookingId}}",
+        "description": "Replaces the booking with updated fictional guest and date details. Run after API_006.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"QA\",\n  \"lastname\": \"UpdatedGuest\",\n  \"totalprice\": 275,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"2026-12-10\",\n    \"checkout\": \"2026-12-13\"\n  },\n  \"additionalneeds\": \"Breakfast and WiFi\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Full update returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const data=pm.response.json();",
+              "pm.test(\"Updated last name is returned\", function () { pm.expect(data.lastname).to.eql(\"UpdatedGuest\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_008_Verify_Full_Update",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "https://restful-booker.herokuapp.com/booking/{{bookingId}}",
+        "description": "Verifies the PUT update persisted."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Updated booking is retrievable\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"PUT changes are persisted\", function () { pm.expect(pm.response.json().lastname).to.eql(\"UpdatedGuest\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_009_Partial_Update_Booking_PATCH",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "https://restful-booker.herokuapp.com/booking/{{bookingId}}",
+        "description": "Changes only the first name, leaving other booking fields unchanged.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"QA_Patched\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Partial update returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Patched first name is returned\", function () { pm.expect(pm.response.json().firstname).to.eql(\"QA_Patched\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_010_Verify_Partial_Update",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "https://restful-booker.herokuapp.com/booking/{{bookingId}}",
+        "description": "Verifies the PATCH update persisted."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Patched booking is retrievable\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"PATCH change is persisted\", function () { pm.expect(pm.response.json().firstname).to.eql(\"QA_Patched\"); pm.expect(pm.response.json().lastname).to.eql(\"UpdatedGuest\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_011_Get_Booking_Invalid_ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "https://restful-booker.herokuapp.com/booking/999999999",
+        "description": "Negative test for a booking ID that should not exist."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Unknown booking returns HTTP 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_012_Generate_Invalid_Auth_Token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "https://restful-booker.herokuapp.com/auth",
+        "description": "Negative authentication test. Restful Booker commonly responds 200 with a reason field for bad credentials.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"invalid-user\",\n  \"password\": \"invalid-password\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid credentials are rejected in response\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.have.property(\"reason\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_013_Filter_Bookings_By_Date_Range",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "https://restful-booker.herokuapp.com/booking?checkin=2026-12-10&checkout=2026-12-12",
+        "description": "Exercises check-in and check-out query filters."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Date filter returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Date filter response is an array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_014_Delete_Created_Booking",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "url": "https://restful-booker.herokuapp.com/booking/{{bookingId}}",
+        "description": "Deletes the booking created in API_003. Destructive: run only after create, auth, update and verification requests."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Booking deletion returns HTTP 201\", function () { pm.response.to.have.status(201); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_015_Verify_Deleted_Booking",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "https://restful-booker.herokuapp.com/booking/{{bookingId}}",
+        "description": "Confirms the booking deleted by API_014 cannot be retrieved."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Deleted booking is no longer found\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "bookingId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
